@@ -1,0 +1,6 @@
+out/
+veri/
+*.class
+.idea/
+.vscode/
+*.iml

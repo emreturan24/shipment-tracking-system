@@ -1,0 +1,19 @@
+otomatik kargo ayrıştırma merkezi projesi
+Proje puanınız paylaşılan değerlendirme kriterlerine uygunluk ölçütünde oluşturulacaktır.
+
+Puanlama için bakılacak kriterler:
+1.     Proje Dokümanı (UML ve Use case diyagramlarının bulunduğu özet bir döküman istiyorum.)
+2.     Sunum Becerisi
+3.     Geliştirilen Uygulamanın Kod Akışı (Fonksiyon kullanmak yerine defalarca döngü yazmak gibi)
+4.     Main dahil en az 5 sınıf olmalı 
+5.     Verilerin ArrayList veya Dosya sisteminde saklanması
+6.     Constructor
+7.     Encapsulation
+8.     Inheritance
+9.    Overloding
+10.  Overriding
+11.  Abstact Class
+12.  Interface
+13.  Polymorphism
+14.  Hata Yakalama
+15.  Ara Yüz Tasarımı
