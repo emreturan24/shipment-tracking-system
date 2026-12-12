@@ -3,6 +3,7 @@ package kargo.ui;
 import kargo.istisna.GecersizKargoException;
 import kargo.model.Bolge;
 import kargo.model.Kargo;
+import kargo.model.KargoTuru;
 import kargo.model.Kisi;
 import kargo.servis.AyristirmaMerkezi;
 
@@ -54,9 +55,12 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
     private final JRadioButton rbStandart = new JRadioButton("Standart", true);
     private final JRadioButton rbEkspres = new JRadioButton("Ekspres");
     private final JRadioButton rbKirilabilir = new JRadioButton("Kırılabilir");
+    private final JRadioButton rbSogukZincir = new JRadioButton("Soğuk Zincir");
     private final JTextField agirlik = new JTextField();
     private final JTextField desi = new JTextField("0");
-    private final JTextField beyan = new JTextField("0");
+    /** Türe özel alan: kırılabilirde beyan değeri, soğuk zincirde sıcaklık. */
+    private final JTextField ekAlan = new JTextField("0");
+    private final JLabel ekAlanEtiketi = Tema.etiket(KargoTuru.KIRILABILIR.getEkAlanEtiketi());
 
     private final JLabel ucretEtiketi = new JLabel("—");
     private final JLabel ucretDetay = new JLabel(" ");
@@ -76,7 +80,7 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
 
         add(formOlustur(), BorderLayout.CENTER);
         add(onizlemeOlustur(), BorderLayout.EAST);
-        beyan.setEnabled(false);
+        ekAlaniGuncelle();
         dinleyicileriBagla();
         ucretiGuncelle();
     }
@@ -95,7 +99,7 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
         ButtonGroup grup = new ButtonGroup();
         JPanel turler = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         turler.setOpaque(false);
-        for (JRadioButton rb : Arrays.asList(rbStandart, rbEkspres, rbKirilabilir)) {
+        for (JRadioButton rb : Arrays.asList(rbStandart, rbEkspres, rbKirilabilir, rbSogukZincir)) {
             rb.setOpaque(false);
             rb.setFont(Tema.NORMAL);
             grup.add(rb);
@@ -105,9 +109,9 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
         satirEkle(govde, 0, "Kargo türü", turler);
         satirEkle(govde, 1, "Ağırlık (kg)", agirlik);
         satirEkle(govde, 2, "Desi", desi);
-        satirEkle(govde, 3, "Beyan değeri (TL)", beyan);
-        JLabel ipucu = new JLabel("<html>Desi = En × Boy × Yükseklik (cm) / 3000. Ücret, ağırlık ile desiden büyük olana göre hesaplanır. "
-                + "Beyan değeri yalnızca kırılabilir kargolarda sigorta için kullanılır.</html>");
+        satirEkle(govde, 3, ekAlanEtiketi, ekAlan);
+        JLabel ipucu = new JLabel("<html>Desi = En × Boy × Yükseklik (cm) / 3000. Ücret, ağırlık ile desiden büyük olana göre hesaplanır.<br>"
+                + "Kırılabilir kargolarda sigorta için beyan değeri, soğuk zincirde saklama sıcaklığı (-30 ile 15 °C) girilir.</html>");
         ipucu.setFont(Tema.KUCUK);
         ipucu.setForeground(Tema.SOLUK);
         GridBagConstraints c = new GridBagConstraints();
@@ -155,11 +159,15 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
     }
 
     private void satirEkle(JPanel p, int satir, String etiket, JComponent alan) {
+        satirEkle(p, satir, Tema.etiket(etiket), alan);
+    }
+
+    private void satirEkle(JPanel p, int satir, JLabel etiket, JComponent alan) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = satir;
         c.insets = new Insets(4, 0, 4, 10);
         c.anchor = GridBagConstraints.WEST;
-        p.add(Tema.etiket(etiket), c);
+        p.add(etiket, c);
         c.gridx = 1;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
@@ -210,11 +218,12 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
         kabulButonu.addActionListener(butonDinleyicisi);
         temizleButonu.addActionListener(butonDinleyicisi);
 
-        // 2) Aynı dahili sınıf radyo butonları için de: e.getSource() == rbKirilabilir ...
+        // 2) Tek dahili sınıf tüm tür butonlarını dinler
         TurDinleyicisi turDinleyicisi = new TurDinleyicisi();
         rbStandart.addActionListener(turDinleyicisi);
         rbEkspres.addActionListener(turDinleyicisi);
         rbKirilabilir.addActionListener(turDinleyicisi);
+        rbSogukZincir.addActionListener(turDinleyicisi);
 
         // 3) Lambda: şehir seçimi değişince hedef hattı göster
         aliciSehir.addActionListener(e -> ucretiGuncelle());
@@ -226,7 +235,10 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
                 char c = e.getKeyChar();
                 JTextField alan = (JTextField) e.getSource();
                 boolean ayracVar = alan.getText().contains(",") || alan.getText().contains(".");
-                if (!(Character.isDigit(c) || ((c == ',' || c == '.') && !ayracVar)
+                // eksi yalnızca soğuk zincir sıcaklığının başında anlamlı
+                boolean eksiOlur = c == '-' && alan == ekAlan && secilenTur() == KargoTuru.SOGUK_ZINCIR
+                        && alan.getSelectionStart() == 0 && !alan.getText().substring(alan.getSelectionEnd()).contains("-");
+                if (!(Character.isDigit(c) || eksiOlur || ((c == ',' || c == '.') && !ayracVar)
                         || c == KeyEvent.VK_BACK_SPACE || c == KeyEvent.VK_DELETE)) {
                     e.consume(); // karakteri yut
                     getToolkit().beep();
@@ -240,7 +252,7 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
         };
         agirlik.addKeyListener(sayisalFiltre);
         desi.addKeyListener(sayisalFiltre);
-        beyan.addKeyListener(sayisalFiltre);
+        ekAlan.addKeyListener(sayisalFiltre);
 
         KeyAdapter telefonFiltre = new KeyAdapter() {
             @Override
@@ -268,7 +280,7 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
             }
         };
         for (JComponent alan : Arrays.<JComponent>asList(gondericiAd, gondericiTel, gondericiSehir,
-                aliciAd, aliciTel, aliciSehir, agirlik, desi, beyan)) {
+                aliciAd, aliciTel, aliciSehir, agirlik, desi, ekAlan)) {
             alan.addKeyListener(kisayollar);
         }
     }
@@ -288,19 +300,28 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
     private class TurDinleyicisi implements ActionListener {
         @Override
         public void actionPerformed(ActionEvent e) {
-            boolean kirilabilir = e.getSource() == rbKirilabilir;
-            beyan.setEnabled(kirilabilir);
-            if (!kirilabilir) {
-                beyan.setText("0");
-            }
+            ekAlaniGuncelle();
             ucretiGuncelle();
         }
     }
 
     // ------------------------------------------------------------ iş
 
-    private String secilenTur() {
-        return rbEkspres.isSelected() ? "EKSPRES" : rbKirilabilir.isSelected() ? "KIRILABILIR" : "STANDART";
+    private KargoTuru secilenTur() {
+        return rbEkspres.isSelected() ? KargoTuru.EKSPRES
+                : rbKirilabilir.isSelected() ? KargoTuru.KIRILABILIR
+                : rbSogukZincir.isSelected() ? KargoTuru.SOGUK_ZINCIR
+                : KargoTuru.STANDART;
+    }
+
+    /** Ek alanı seçili türe göre etiketler, açar/kapatır ve varsayılan değerine döndürür. */
+    private void ekAlaniGuncelle() {
+        KargoTuru tur = secilenTur();
+        ekAlan.setEnabled(tur.ekAlanVar());
+        if (tur.ekAlanVar()) {
+            ekAlanEtiketi.setText(tur.getEkAlanEtiketi());
+        }
+        ekAlan.setText(String.valueOf((int) tur.getVarsayilanEkDeger()));
     }
 
     private static double sayi(JTextField alan) {
@@ -320,12 +341,15 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
                 ucretDetay.setText("Ücreti görmek için ağırlık girin");
                 return;
             }
-            double ucret = merkez.ucretOnizle(secilenTur(), a, sayi(desi), sayi(beyan));
+            double ucret = merkez.ucretOnizle(secilenTur(), a, sayi(desi), sayi(ekAlan));
             ucretEtiketi.setText(String.format("%.2f ₺", ucret));
             ucretEtiketi.setForeground(Tema.METIN);
             ucretDetay.setText(String.format("Ücretlendirme ölçüsü: %.2f · %%10 indirimle %.2f ₺",
                     Math.max(a, sayi(desi)), ucret * 0.9));
-        } catch (GecersizKargoException | NumberFormatException ex) {
+        } catch (NumberFormatException ex) {
+            ucretEtiketi.setText("—");
+            ucretDetay.setText("Sayısal alanları kontrol edin");
+        } catch (GecersizKargoException ex) {
             ucretEtiketi.setText("—");
             ucretEtiketi.setForeground(Tema.TEHLIKE);
             ucretDetay.setText(ex.getMessage());
@@ -336,8 +360,8 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
         try {
             Kisi gonderici = new Kisi(gondericiAd.getText(), gondericiTel.getText(), (String) gondericiSehir.getSelectedItem());
             Kisi alici = new Kisi(aliciAd.getText(), aliciTel.getText(), (String) aliciSehir.getSelectedItem());
-            Kargo k = merkez.kargoKabul(secilenTur(), gonderici, alici, sayi(agirlik), sayi(desi), sayi(beyan));
-            sonKabuller.add(0, String.format("%s  %-11s %8.2f ₺", k.getTakipNo(), k.getTur(), k.ucretHesapla()));
+            Kargo k = merkez.kargoKabul(secilenTur(), gonderici, alici, sayi(agirlik), sayi(desi), sayi(ekAlan));
+            sonKabuller.add(0, String.format("%s  %-12s %8.2f ₺", k.getTakipNo(), k.getTur(), k.ucretHesapla()));
             if (sonKabuller.size() > 12) {
                 sonKabuller.remove(12);
             }
@@ -360,7 +384,7 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
     private void kargoAlanlariniTemizle() {
         agirlik.setText("");
         desi.setText("0");
-        beyan.setText("0");
+        ekAlaniGuncelle();
         ucretiGuncelle();
     }
 
@@ -369,7 +393,6 @@ public class KargoKabulPaneli extends JPanel implements Yenilenebilir {
             t.setText("");
         }
         rbStandart.setSelected(true);
-        beyan.setEnabled(false);
         kargoAlanlariniTemizle();
         mesajGoster(" ", Tema.SOLUK);
         gondericiAd.requestFocusInWindow();

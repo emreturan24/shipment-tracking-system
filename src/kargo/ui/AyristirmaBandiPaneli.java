@@ -3,6 +3,7 @@ package kargo.ui;
 import kargo.istisna.HatDoluException;
 import kargo.istisna.KargoException;
 import kargo.model.Kargo;
+import kargo.model.KargoTuru;
 import kargo.servis.AyristirmaHatti;
 import kargo.servis.AyristirmaMerkezi;
 
@@ -228,7 +229,7 @@ public class AyristirmaBandiPaneli extends JPanel implements Yenilenebilir {
         AyristirmaHatti hat = merkez.getHatlar().get(indeks);
         DefaultListModel<String> model = new DefaultListModel<>();
         for (Kargo k : hat.getKargolar()) {
-            model.addElement(String.format("%s  %-11s → %s", k.getTakipNo(), k.getTur(), k.getAlici().getSehir()));
+            model.addElement(String.format("%s  %-12s → %s", k.getTakipNo(), k.getTur(), k.getAlici().getSehir()));
         }
         if (model.isEmpty()) {
             model.addElement("(hat boş)");
@@ -386,7 +387,7 @@ public class AyristirmaBandiPaneli extends JPanel implements Yenilenebilir {
         if (!lejantTasindi) { // kullanıcı taşımadıysa pencere boyutuna göre konumlan
             lejantKonumu = new Point(bantSonu() + 34, BANT_Y + 100);
         }
-        return new Rectangle(lejantKonumu.x, lejantKonumu.y, LEJANT_G, 92);
+        return new Rectangle(lejantKonumu.x, lejantKonumu.y, LEJANT_G, 35 + KargoTuru.values().length * 19);
     }
 
     private int fareAltindakiHat(Point p) {
@@ -653,15 +654,14 @@ public class AyristirmaBandiPaneli extends JPanel implements Yenilenebilir {
             g2.setFont(Tema.KALIN);
             g2.setColor(Tema.METIN);
             g2.drawString("Kargo türleri", r.x + 10, r.y + 18);
-            String[] adlar = {"Standart", "Ekspres", "Kırılabilir"};
-            Color[] renkler = {Tema.STANDART, Tema.EKSPRES, Tema.KIRILABILIR};
+            KargoTuru[] turler = KargoTuru.values();
             g2.setFont(Tema.KUCUK);
-            for (int i = 0; i < adlar.length; i++) {
+            for (int i = 0; i < turler.length; i++) {
                 int yy = r.y + 30 + i * 19;
-                g2.setColor(renkler[i]);
+                g2.setColor(Tema.turRengi(turler[i]));
                 g2.fillRoundRect(r.x + 10, yy, 14, 14, 4, 4);
                 g2.setColor(Tema.KOYU_2);
-                g2.drawString(adlar[i], r.x + 32, yy + 11);
+                g2.drawString(turler[i].getGorunenAd(), r.x + 32, yy + 11);
             }
         }
 

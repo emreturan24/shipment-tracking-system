@@ -66,7 +66,7 @@ public abstract class Kargo implements Ucretlendirilebilir, Izlenebilir {
     }
 
     // ---- soyut metotlar ----
-    public abstract String getTur();
+    public abstract KargoTuru getKargoTuru();
 
     @Override
     public abstract double ucretHesapla();
@@ -87,6 +87,11 @@ public abstract class Kargo implements Ucretlendirilebilir, Izlenebilir {
     }
 
     // ---- ortak davranış ----
+    /** Türün kodu (CSV ve listelerde kullanılır). */
+    public String getTur() {
+        return getKargoTuru().name();
+    }
+
     /** Ücretlendirmeye esas ölçü: ağırlık ile desiden büyük olanı. */
     public double ucretlendirmeOlcusu() {
         return Math.max(agirlik, desi);
@@ -169,7 +174,7 @@ public abstract class Kargo implements Ucretlendirilebilir, Izlenebilir {
 
     @Override
     public String toString() {
-        return String.format("%-8s | %-11s | %-22s -> %-22s | %6.2f kg | %6.2f desi | %-13s | %-21s | %8.2f TL",
+        return String.format("%-8s | %-12s | %-22s -> %-22s | %6.2f kg | %6.2f desi | %-13s | %-21s | %8.2f TL",
                 takipNo, getTur(), gonderici.getAdSoyad(), alici.getAdSoyad() + " (" + alici.getSehir() + ")",
                 agirlik, desi, durum.getAciklama(), hatKodu == null ? "-" : hatKodu, ucretHesapla());
     }

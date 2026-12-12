@@ -4,7 +4,7 @@
 
 Merkeze gelen kargolar kabul edilir, alıcının şehrine göre 7 bölge hattından birine
 (kırılabilirler ise özel **HAT-HASSAS** hattına) otomatik ayrıştırılır, hat sevk edilir ve teslim edilir.
-Ekspres kargolar banda önce yerleşir. Veriler `veri/kargolar.csv` dosyasında saklanır,
+Ekspres kargolar banda önce yerleşir, ardından soğuk zincir kargolar gelir. Veriler `veri/kargolar.csv` dosyasında saklanır,
 tüm işlemler `veri/islem_log.txt` dosyasına yazılır.
 
 ## Çalıştırma
@@ -16,11 +16,15 @@ java -cp out kargo.Main konsol   # metin menüsü
 ```
 Sunum için: **İşlemler → Örnek Kargolar Ekle (Ctrl+N)**, ardından **F5** ile ayrıştırma animasyonu.
 
+Raporu dosyaya aktarmak için: **Dosya → Raporu Dışa Aktar (Ctrl+E)**.
+
+UML ve use case diyagramları: [Proje Dokümanı](docs/PROJE_DOKUMANI.md) ([PDF](docs/PROJE_DOKUMANI.pdf))
+
 ## Paket yapısı
 | Paket | Sınıflar |
 |---|---|
 | `kargo` | `Main` (konsol arayüzü) |
-| `kargo.model` | `Kargo` (abstract), `StandartKargo`, `EkspresKargo`, `KirilabilirKargo`, `Kisi`, `Ucretlendirilebilir` (interface), `Izlenebilir` (interface), `Bolge` / `KargoDurumu` (enum) |
+| `kargo.model` | `Kargo` (abstract), `StandartKargo`, `EkspresKargo`, `KirilabilirKargo`, `SogukZincirKargo`, `KargoFabrikasi`, `Kisi`, `Ucretlendirilebilir` (interface), `Izlenebilir` (interface), `Bolge` / `KargoDurumu` / `KargoTuru` (enum) |
 | `kargo.servis` | `AyristirmaMerkezi` (iş mantığı), `AyristirmaHatti` |
 | `kargo.depo` | `DosyaYoneticisi` (CSV okuma/yazma, log) |
 | `kargo.istisna` | `KargoException`, `GecersizKargoException`, `KargoBulunamadiException`, `HatDoluException` |
@@ -29,13 +33,13 @@ Sunum için: **İşlemler → Örnek Kargolar Ekle (Ctrl+N)**, ardından **F5** 
 ## Değerlendirme kriterleri nerede?
 | Kriter | Yer |
 |---|---|
-| En az 5 sınıf | 17 sınıf/arayüz/enum |
+| En az 5 sınıf | 29 sınıf/arayüz/enum |
 | ArrayList + Dosya | `AyristirmaMerkezi.kargolar`, `AyristirmaHatti.bant` (ArrayList); `DosyaYoneticisi` (CSV + log) |
 | Constructor | Tüm sınıflar; `Kargo` içinde zincirleme `this(...)`, alt sınıflarda `super(...)` |
 | Encapsulation | Tüm alanlar `private`; doğrulamalı setter'lar (`Kisi.setTelefon`, `Kargo.setAgirlik`), salt-okunur listeler |
-| Inheritance | `StandartKargo/EkspresKargo/KirilabilirKargo extends Kargo`; özel hatalar `extends KargoException` |
-| Overloading | Kurucular; `AyristirmaMerkezi.kargoKabul(...)` ×3, `listele(...)` ×4, `ayristir(Kargo/String)`; `ucretHesapla()` / `ucretHesapla(indirim)` |
-| Overriding | `ucretHesapla`, `getTur`, `oncelik`, `ozelHatGerekli`, `ekBilgi`, `toString`, `equals`, `hashCode` |
+| Inheritance | `StandartKargo/EkspresKargo/KirilabilirKargo/SogukZincirKargo extends Kargo`; özel hatalar `extends KargoException` |
+| Overloading | Kurucular; `AyristirmaMerkezi.kargoKabul(...)` ×3, `listele(...)` ×5, `KargoFabrikasi.olustur(...)` ×2, `ayristir(Kargo/String)`; `ucretHesapla()` / `ucretHesapla(indirim)` |
+| Overriding | `ucretHesapla`, `getKargoTuru`, `oncelik`, `ozelHatGerekli`, `ekBilgi`, `toString`, `equals`, `hashCode` |
 | Abstract class | `Kargo` |
 | Interface | `Ucretlendirilebilir`, `Izlenebilir` |
 | Polymorphism | `List<Kargo>` üzerinde `ucretHesapla()` (`AyristirmaMerkezi.toplamCiro`), `oncelik()` ile sıralama, `ozelHatGerekli()` ile hat seçimi |
@@ -47,6 +51,7 @@ Sunum için: **İşlemler → Örnek Kargolar Ekle (Ctrl+N)**, ardından **F5** 
 - Standart: 50 + ölçü × 12 TL
 - Ekspres: (50 + ölçü × 12) × 1.5 + 40 TL
 - Kırılabilir: 50 + ölçü × 12 + 25 ambalaj + beyan değerinin %2'si sigorta
+- Soğuk zincir: 50 + ölçü × 12 + 60 soğutma TL, 0 °C altında ayrıca + 40 TL (sıcaklık -30 ile 15 °C arası)
 
 ## Arayüz (Swing) — 4 sekme
 | Sekme | Ne yapar |

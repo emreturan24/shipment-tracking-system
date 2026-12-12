@@ -1,9 +1,8 @@
 package kargo.ui;
 
-import kargo.model.EkspresKargo;
 import kargo.model.Kargo;
 import kargo.model.KargoDurumu;
-import kargo.model.KirilabilirKargo;
+import kargo.model.KargoTuru;
 
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
@@ -31,6 +30,7 @@ public final class Tema {
     public static final Color STANDART = new Color(0x3B82F6);
     public static final Color EKSPRES = new Color(0xF59E0B);
     public static final Color KIRILABILIR = new Color(0xDB2777);
+    public static final Color SOGUK_ZINCIR = new Color(0x0D9488);
 
     public static final Font BASLIK = new Font("Segoe UI", Font.BOLD, 20);
     public static final Font ALT_BASLIK = new Font("Segoe UI", Font.BOLD, 14);
@@ -44,13 +44,16 @@ public final class Tema {
     }
 
     public static Color turRengi(Kargo k) {
-        if (k instanceof EkspresKargo) {
-            return EKSPRES;
+        return turRengi(k.getKargoTuru());
+    }
+
+    public static Color turRengi(KargoTuru tur) {
+        switch (tur) {
+            case EKSPRES: return EKSPRES;
+            case KIRILABILIR: return KIRILABILIR;
+            case SOGUK_ZINCIR: return SOGUK_ZINCIR;
+            default: return STANDART;
         }
-        if (k instanceof KirilabilirKargo) {
-            return KIRILABILIR;
-        }
-        return STANDART;
     }
 
     public static Color durumRengi(KargoDurumu d) {

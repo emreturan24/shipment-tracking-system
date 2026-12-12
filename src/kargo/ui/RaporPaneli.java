@@ -1,9 +1,7 @@
 package kargo.ui;
 
-import kargo.model.EkspresKargo;
-import kargo.model.Kargo;
 import kargo.model.KargoDurumu;
-import kargo.model.KirilabilirKargo;
+import kargo.model.KargoTuru;
 import kargo.servis.AyristirmaHatti;
 import kargo.servis.AyristirmaMerkezi;
 
@@ -119,17 +117,15 @@ public class RaporPaneli extends JPanel implements Yenilenebilir {
         }
 
         private void turCiz(Graphics2D g2) {
-            int[] adet = new int[3];
-            double[] ciro = new double[3];
-            for (Kargo k : merkez.listele()) {
-                int i = k instanceof EkspresKargo ? 1 : k instanceof KirilabilirKargo ? 2 : 0;
-                adet[i]++;
-                ciro[i] += k.ucretHesapla(); // polimorfik çağrı
+            KargoTuru[] turler = KargoTuru.values();
+            int[] adet = new int[turler.length];
+            double[] ciro = new double[turler.length];
+            for (int i = 0; i < turler.length; i++) {
+                adet[i] = merkez.listele(turler[i]).size();
+                ciro[i] = merkez.toplamCiro(turler[i]); // polimorfik ücretler
             }
-            String[] adlar = {"Standart", "Ekspres", "Kırılabilir"};
-            Color[] renkler = {Tema.STANDART, Tema.EKSPRES, Tema.KIRILABILIR};
-            int toplam = adet[0] + adet[1] + adet[2];
-            double toplamCiro = ciro[0] + ciro[1] + ciro[2];
+            int toplam = merkez.listele().size();
+            double toplamCiro = merkez.toplamCiro();
 
             int cap = Math.min(getHeight() - 20, getWidth() / 2 - 20);
             int x = 10, y = 10;
@@ -138,9 +134,9 @@ public class RaporPaneli extends JPanel implements Yenilenebilir {
                 g2.fillOval(x, y, cap, cap);
             } else {
                 double baslangic = 90;
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < turler.length; i++) {
                     double aci = 360.0 * adet[i] / toplam;
-                    g2.setColor(renkler[i]);
+                    g2.setColor(Tema.turRengi(turler[i]));
                     g2.fillArc(x, y, cap, cap, (int) Math.round(baslangic), (int) Math.ceil(aci));
                     baslangic += aci;
                 }
@@ -155,13 +151,13 @@ public class RaporPaneli extends JPanel implements Yenilenebilir {
             g2.drawString(s, x + cap / 2 - fm.stringWidth(s) / 2, y + cap / 2 + 7);
 
             int lx = x + cap + 24;
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < turler.length; i++) {
                 int ly = y + 20 + i * 52;
-                g2.setColor(renkler[i]);
+                g2.setColor(Tema.turRengi(turler[i]));
                 g2.fillRoundRect(lx, ly, 14, 14, 4, 4);
                 g2.setColor(Tema.METIN);
                 g2.setFont(Tema.KALIN);
-                g2.drawString(adlar[i] + "  —  " + adet[i] + " adet", lx + 22, ly + 12);
+                g2.drawString(turler[i].getGorunenAd() + "  —  " + adet[i] + " adet", lx + 22, ly + 12);
                 g2.setFont(Tema.KUCUK);
                 g2.setColor(Tema.SOLUK);
                 g2.drawString(String.format("%,.2f ₺  (%%%.0f ciro)", ciro[i],

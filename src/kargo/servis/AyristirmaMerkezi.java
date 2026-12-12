@@ -6,13 +6,14 @@ import kargo.istisna.HatDoluException;
 import kargo.istisna.KargoBulunamadiException;
 import kargo.istisna.KargoException;
 import kargo.model.Bolge;
-import kargo.model.EkspresKargo;
 import kargo.model.Kargo;
 import kargo.model.KargoDurumu;
+import kargo.model.KargoFabrikasi;
+import kargo.model.KargoTuru;
 import kargo.model.Kisi;
-import kargo.model.KirilabilirKargo;
 import kargo.model.StandartKargo;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -58,42 +59,19 @@ public class AyristirmaMerkezi {
         return kargo;
     }
 
-    /** Overloading: türü metin olarak verip kargoyu merkez oluşturur. */
-    public Kargo kargoKabul(String tur, Kisi gonderici, Kisi alici, double agirlik, double desi, double beyanDegeri)
+    /** Overloading: yalnızca tür verilir, nesneyi fabrika oluşturur. */
+    public Kargo kargoKabul(KargoTuru tur, Kisi gonderici, Kisi alici, double agirlik, double desi, double ekDeger)
             throws GecersizKargoException {
-        Kargo kargo;
-        switch (tur == null ? "" : tur.trim().toUpperCase(Locale.ROOT)) {
-            case "STANDART":
-                kargo = new StandartKargo(gonderici, alici, agirlik, desi);
-                break;
-            case "EKSPRES":
-                kargo = new EkspresKargo(gonderici, alici, agirlik, desi);
-                break;
-            case "KIRILABILIR":
-                kargo = new KirilabilirKargo(gonderici, alici, agirlik, desi, beyanDegeri);
-                break;
-            default:
-                throw new GecersizKargoException("Geçersiz kargo türü: " + tur);
-        }
-        return kargoKabul(kargo);
+        return kargoKabul(KargoFabrikasi.olustur(tur, gonderici, alici, agirlik, desi, ekDeger));
     }
 
     /**
      * Kargoyu kaydetmeden ücretini hesaplar (arayüzdeki canlı ücret önizlemesi için).
      * Geçici nesne sabit bir takip numarasıyla oluşturulur, sayaç etkilenmez.
      */
-    public double ucretOnizle(String tur, double agirlik, double desi, double beyanDegeri) throws GecersizKargoException {
+    public double ucretOnizle(KargoTuru tur, double agirlik, double desi, double ekDeger) throws GecersizKargoException {
         Kisi ornek = new Kisi("Önizleme", "05000000000", "Ankara");
-        switch (tur == null ? "" : tur.trim().toUpperCase(Locale.ROOT)) {
-            case "STANDART":
-                return new StandartKargo("ONIZLEME", ornek, ornek, agirlik, desi).ucretHesapla();
-            case "EKSPRES":
-                return new EkspresKargo("ONIZLEME", ornek, ornek, agirlik, desi).ucretHesapla();
-            case "KIRILABILIR":
-                return new KirilabilirKargo("ONIZLEME", ornek, ornek, agirlik, desi, beyanDegeri).ucretHesapla();
-            default:
-                throw new GecersizKargoException("Geçersiz kargo türü: " + tur);
-        }
+        return KargoFabrikasi.olustur("ONIZLEME", tur, ornek, ornek, agirlik, desi, ekDeger).ucretHesapla();
     }
 
     /** Overloading: desi ve beyan değeri olmadan standart kargo. */
@@ -121,7 +99,7 @@ public class AyristirmaMerkezi {
     }
 
     /**
-     * Bekleyen tüm kargoları öncelik sırasına göre (ekspres > kırılabilir > standart) ayrıştırır.
+     * Bekleyen tüm kargoları öncelik sırasına göre (ekspres > soğuk zincir > kırılabilir > standart) ayrıştırır.
      * Hattı dolu olanlar beklemede kalır ve mesaj listesine yazılır.
      */
     public List<String> tumunuAyristir() {
@@ -242,6 +220,17 @@ public class AyristirmaMerkezi {
         return sonuc;
     }
 
+    /** Overloading: kargo türüne göre. */
+    public List<Kargo> listele(KargoTuru tur) {
+        List<Kargo> sonuc = new ArrayList<>();
+        for (Kargo k : kargolar) {
+            if (k.getKargoTuru() == tur) {
+                sonuc.add(k);
+            }
+        }
+        return sonuc;
+    }
+
     /** Overloading: gönderici veya alıcı adında geçen metne göre. */
     public List<Kargo> listele(String kisiAdi) {
         List<Kargo> sonuc = new ArrayList<>();
@@ -263,8 +252,17 @@ public class AyristirmaMerkezi {
 
     /** Polimorfizm: her kargonun kendi ucretHesapla() metodu çağrılır. */
     public double toplamCiro() {
+        return ciroHesapla(kargolar);
+    }
+
+    /** Overloading: yalnızca bir türün cirosu. */
+    public double toplamCiro(KargoTuru tur) {
+        return ciroHesapla(listele(tur));
+    }
+
+    private static double ciroHesapla(List<Kargo> liste) {
         double toplam = 0;
-        for (Kargo k : kargolar) {
+        for (Kargo k : liste) {
             toplam += k.ucretHesapla();
         }
         return toplam;
@@ -277,23 +275,22 @@ public class AyristirmaMerkezi {
         for (KargoDurumu d : KargoDurumu.values()) {
             sb.append(String.format("  %-14s: %d%n", d.getAciklama(), listele(d).size()));
         }
-        int standart = 0, ekspres = 0, kirilabilir = 0;
-        for (Kargo k : kargolar) {
-            if (k instanceof EkspresKargo) {
-                ekspres++;
-            } else if (k instanceof KirilabilirKargo) {
-                kirilabilir++;
-            } else {
-                standart++;
-            }
+        sb.append("Tür dağılımı:\n");
+        for (KargoTuru t : KargoTuru.values()) {
+            sb.append(String.format("  %-14s: %d adet, %.2f TL%n", t.getGorunenAd(), listele(t).size(), toplamCiro(t)));
         }
-        sb.append(String.format("Tür dağılımı: Standart %d, Ekspres %d, Kırılabilir %d%n", standart, ekspres, kirilabilir));
         sb.append(String.format("Toplam ciro : %.2f TL%n", toplamCiro()));
         sb.append("Hat doluluk durumu:\n");
         for (AyristirmaHatti h : hatlar) {
             sb.append("  ").append(h).append('\n');
         }
         return sb.toString();
+    }
+
+    /** Raporu metin dosyası olarak verilen konuma yazar. */
+    public void raporuDisaAktar(Path hedef) throws KargoException {
+        depo.raporYaz(hedef, rapor());
+        depo.logla("RAPOR " + hedef);
     }
 
     // ================= KALICILIK =================

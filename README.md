@@ -9,14 +9,15 @@ Built as an Object-Oriented Programming course project. It covers the core OOP p
 ## Features
 
 - **Parcel intake.** A form for sender, recipient and parcel details with input validation. The price updates as you type, and the form shows which sorting line the parcel will go to.
-- **Three parcel types**, each with its own pricing:
+- **Four parcel types**, each with its own pricing:
   - **Standard:** `50 + max(weight, volumetric weight) × 12`
   - **Express:** standard price × 1.5 + 40. Express parcels are sorted first.
   - **Fragile:** standard price + 25 for packaging + 2% insurance on the declared value. They go to the fragile line.
+  - **Cold chain:** standard price + 60 for cooling, + 40 more if stored below 0 °C. Storage temperature must be between -30 and 15 °C. Sorted right after express parcels.
 - **Animated sorting belt.** Parcels move along a conveyor and drop into the chute for their region. If a line is at capacity, the parcel turns red and goes to the waiting area. Clicking a line shows its contents and lets you dispatch it, with a truck animation.
 - **Parcel list.** A table you can search as you type, filter by status or region, and sort by any column. Actions: details, sort, deliver and cancel.
 - **Tracking history.** Every status change is recorded with a timestamp: *Received → Sorted → Dispatched → Delivered*.
-- **Dashboard.** Status counters, total revenue, a fill-level bar for each line, and a donut chart of parcel types.
+- **Dashboard.** Status counters, total revenue, a fill-level bar for each line, and a donut chart of parcel types. The report can be exported to a text file.
 - **Saved data.** Parcels are stored in `veri/kargolar.csv` and every operation is appended to an activity log. Corrupted rows are skipped with a warning rather than crashing the app.
 - **Keyboard first.** Shortcuts are provided for every common action (see below).
 - **Console mode.** The same backend can also be run from a text-based menu.
@@ -40,6 +41,7 @@ java -cp out kargo.Main konsol   # console menu
 | Where | Key | Action |
 |---|---|---|
 | Global | `Ctrl+S` / `Ctrl+R` | Save / reload from disk |
+| | `Ctrl+E` | Export the report |
 | | `Ctrl+N` | Add 20 sample parcels |
 | | `Ctrl+1…4` | Switch tabs |
 | | `F5` | Start sorting |
@@ -62,6 +64,9 @@ src/kargo/
 │   ├── StandartKargo.java    # standard parcel
 │   ├── EkspresKargo.java     # express parcel
 │   ├── KirilabilirKargo.java # fragile parcel
+│   ├── SogukZincirKargo.java # cold-chain parcel
+│   ├── KargoTuru.java        # enum: parcel types
+│   ├── KargoFabrikasi.java   # factory: creates the right subclass
 │   ├── Kisi.java             # sender / recipient
 │   ├── Ucretlendirilebilir.java  # interface: pricing
 │   ├── Izlenebilir.java          # interface: tracking
@@ -91,17 +96,19 @@ src/kargo/
 
 The GUI only talks to `AyristirmaMerkezi`, so the business logic does not depend on any particular interface. The console and the Swing UI share the same backend.
 
+UML and use case diagrams are in the [project document](docs/PROJE_DOKUMANI.md) (Turkish, also as [PDF](docs/PROJE_DOKUMANI.pdf)).
+
 ## OOP Concepts Demonstrated
 
 | Concept | Where |
 |---|---|
-| Classes (5+) | 26 classes, interfaces and enums |
+| Classes (5+) | 29 classes, interfaces and enums |
 | Data storage | `ArrayList` for parcels and lines, CSV file through `DosyaYoneticisi` |
 | Constructors | Chained `this(...)` in `Kargo`, `super(...)` in its subclasses |
 | Encapsulation | Private fields, setters that validate their input (phone, weight, city), read-only lists |
-| Inheritance | `StandartKargo`, `EkspresKargo` and `KirilabilirKargo` extend `Kargo`; the custom exceptions extend `KargoException` |
-| Overloading | `kargoKabul(...)` ×3, `listele(...)` ×4, `ayristir(Kargo / String)`, `ucretHesapla()` / `ucretHesapla(discount)` |
-| Overriding | `ucretHesapla`, `getTur`, `oncelik`, `ozelHatGerekli`, `toString`, `equals`, `hashCode` |
+| Inheritance | `StandartKargo`, `EkspresKargo`, `KirilabilirKargo` and `SogukZincirKargo` extend `Kargo`; the custom exceptions extend `KargoException` |
+| Overloading | `kargoKabul(...)` ×3, `listele(...)` ×5, `KargoFabrikasi.olustur(...)` ×2, `ayristir(Kargo / String)`, `ucretHesapla()` / `ucretHesapla(discount)` |
+| Overriding | `ucretHesapla`, `getKargoTuru`, `oncelik`, `ozelHatGerekli`, `toString`, `equals`, `hashCode` |
 | Abstract class | `Kargo` |
 | Interfaces | `Ucretlendirilebilir`, `Izlenebilir`, `Yenilenebilir` |
 | Polymorphism | Revenue is computed over a `List<Kargo>`. Parcels are sorted by `oncelik()`, and `ozelHatGerekli()` picks the line. |

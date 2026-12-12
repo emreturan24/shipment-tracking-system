@@ -2,11 +2,13 @@ package kargo.ui;
 
 import kargo.istisna.KargoException;
 import kargo.model.Bolge;
+import kargo.model.KargoTuru;
 import kargo.model.Kisi;
 import kargo.servis.AyristirmaMerkezi;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
@@ -30,6 +32,8 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.File;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -48,6 +52,7 @@ public class AnaPencere extends JFrame implements ActionListener {
 
     private final JMenuItem miKaydet = new JMenuItem("Kaydet");
     private final JMenuItem miYukle = new JMenuItem("Diskten Yeniden Yükle");
+    private final JMenuItem miRapor = new JMenuItem("Raporu Dışa Aktar…");
     private final JMenuItem miOrnek = new JMenuItem("Örnek Kargolar Ekle (20 adet)");
     private final JMenuItem miCikis = new JMenuItem("Çıkış");
     private final JMenuItem miAyristir = new JMenuItem("Ayrıştırmayı Başlat");
@@ -161,6 +166,7 @@ public class AnaPencere extends JFrame implements ActionListener {
         // Klavye hızlandırıcıları: VK_ sabitleri + değiştirici tuşlar
         miKaydet.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, InputEvent.CTRL_DOWN_MASK));
         miYukle.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK));
+        miRapor.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_E, InputEvent.CTRL_DOWN_MASK));
         miOrnek.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_N, InputEvent.CTRL_DOWN_MASK));
         miCikis.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Q, InputEvent.CTRL_DOWN_MASK));
         miAyristir.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0));
@@ -168,6 +174,7 @@ public class AnaPencere extends JFrame implements ActionListener {
 
         dosya.add(miKaydet);
         dosya.add(miYukle);
+        dosya.add(miRapor);
         dosya.addSeparator();
         dosya.add(miCikis);
         islemler.add(miOrnek);
@@ -182,7 +189,7 @@ public class AnaPencere extends JFrame implements ActionListener {
         yardim.add(miKisayollar);
         yardim.add(miHakkinda);
 
-        for (JMenuItem mi : new JMenuItem[]{miKaydet, miYukle, miOrnek, miCikis, miAyristir, miKisayollar, miHakkinda}) {
+        for (JMenuItem mi : new JMenuItem[]{miKaydet, miYukle, miRapor, miOrnek, miCikis, miAyristir, miKisayollar, miHakkinda}) {
             mi.addActionListener(this); // dinleyici: pencerenin kendisi
         }
         bar.add(dosya);
@@ -201,6 +208,8 @@ public class AnaPencere extends JFrame implements ActionListener {
             kaydet();
         } else if (kaynak == miYukle) {
             yukle(true);
+        } else if (kaynak == miRapor) {
+            raporuDisaAktar();
         } else if (kaynak == miOrnek) {
             ornekVeriEkle(20);
         } else if (kaynak == miCikis) {
@@ -291,6 +300,27 @@ public class AnaPencere extends JFrame implements ActionListener {
         tumunuYenile();
     }
 
+    private void raporuDisaAktar() {
+        JFileChooser secici = new JFileChooser();
+        secici.setDialogTitle("Raporu Dışa Aktar");
+        secici.setSelectedFile(new File("rapor_" + LocalDate.now() + ".txt"));
+        if (secici.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File hedef = secici.getSelectedFile();
+        if (hedef.exists() && JOptionPane.showConfirmDialog(this, hedef.getName() + " zaten var. Üzerine yazılsın mı?",
+                "Raporu Dışa Aktar", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            merkez.raporuDisaAktar(hedef.toPath());
+            JOptionPane.showMessageDialog(this, "Rapor kaydedildi:\n" + hedef.getAbsolutePath(),
+                    "Raporu Dışa Aktar", JOptionPane.INFORMATION_MESSAGE);
+        } catch (KargoException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Rapor hatası", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void cikis() {
         if (kaydedilmemisDegisiklik) {
             int secim = JOptionPane.showConfirmDialog(this, "Değişiklikler kaydedilsin mi?", "Çıkış",
@@ -313,7 +343,8 @@ public class AnaPencere extends JFrame implements ActionListener {
     private void ornekVeriEkle(int adet) {
         String[] adlar = {"Ayşe Yılmaz", "Mehmet Kaya", "Zeynep Demir", "Can Öztürk", "Elif Şahin", "Burak Çelik",
                 "Selin Arslan", "Emre Koç", "Deniz Aydın", "Murat Kurt", "Ece Polat", "Kerem Yıldız"};
-        String[] turler = {"STANDART", "STANDART", "STANDART", "EKSPRES", "EKSPRES", "KIRILABILIR"};
+        KargoTuru[] turler = {KargoTuru.STANDART, KargoTuru.STANDART, KargoTuru.STANDART, KargoTuru.EKSPRES,
+                KargoTuru.EKSPRES, KargoTuru.KIRILABILIR, KargoTuru.SOGUK_ZINCIR};
         Random r = new Random();
         Bolge[] bolgeler = Bolge.values();
         int basarili = 0;
@@ -323,11 +354,12 @@ public class AnaPencere extends JFrame implements ActionListener {
                 String[] as = bolgeler[r.nextInt(bolgeler.length)].getSehirler();
                 Kisi g = new Kisi(adlar[r.nextInt(adlar.length)], "05" + (300000000 + r.nextInt(99999999)), gs[r.nextInt(gs.length)]);
                 Kisi a = new Kisi(adlar[r.nextInt(adlar.length)], "05" + (300000000 + r.nextInt(99999999)), as[r.nextInt(as.length)]);
-                String tur = turler[r.nextInt(turler.length)];
+                KargoTuru tur = turler[r.nextInt(turler.length)];
                 double agirlik = Math.round((0.5 + r.nextDouble() * 15) * 10) / 10.0;
                 double desi = r.nextBoolean() ? Math.round(r.nextDouble() * 20 * 10) / 10.0 : 0;
-                double beyan = tur.equals("KIRILABILIR") ? 500 + r.nextInt(5000) : 0;
-                merkez.kargoKabul(tur, g, a, agirlik, desi, beyan);
+                double ekDeger = tur == KargoTuru.KIRILABILIR ? 500 + r.nextInt(5000)
+                        : tur == KargoTuru.SOGUK_ZINCIR ? r.nextInt(27) - 18 : 0; // beyan değeri / sıcaklık
+                merkez.kargoKabul(tur, g, a, agirlik, desi, ekDeger);
                 basarili++;
             } catch (KargoException ex) {
                 // rastgele üretimde geçersiz kayıt olursa atla
@@ -343,6 +375,7 @@ public class AnaPencere extends JFrame implements ActionListener {
                 + "<tr><td colspan=2><b>Genel</b></td></tr>"
                 + "<tr><td>Ctrl+S</td><td>Kaydet</td></tr>"
                 + "<tr><td>Ctrl+R</td><td>Diskten yeniden yükle</td></tr>"
+                + "<tr><td>Ctrl+E</td><td>Raporu dışa aktar</td></tr>"
                 + "<tr><td>Ctrl+N</td><td>Örnek kargo ekle</td></tr>"
                 + "<tr><td>Ctrl+1..4</td><td>Sekmeler arası geçiş</td></tr>"
                 + "<tr><td>F5</td><td>Ayrıştırmayı başlat</td></tr>"

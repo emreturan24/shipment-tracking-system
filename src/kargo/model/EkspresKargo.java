@@ -20,8 +20,8 @@ public class EkspresKargo extends Kargo {
     }
 
     @Override
-    public String getTur() {
-        return "EKSPRES";
+    public KargoTuru getKargoTuru() {
+        return KargoTuru.EKSPRES;
     }
 
     @Override

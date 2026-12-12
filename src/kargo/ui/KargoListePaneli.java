@@ -255,6 +255,9 @@ public class KargoListePaneli extends JPanel implements Yenilenebilir {
         sb.append("Gönderici : ").append(k.getGonderici()).append('\n');
         sb.append("Alıcı     : ").append(k.getAlici()).append('\n');
         sb.append(String.format("Ölçü      : %.2f kg, %.2f desi%n", k.getAgirlik(), k.getDesi()));
+        if (k.getKargoTuru().ekAlanVar()) {
+            sb.append("Ek bilgi  : ").append(k.getKargoTuru().getEkAlanEtiketi()).append(" = ").append(k.ekBilgi()).append('\n');
+        }
         sb.append(String.format("Ücret     : %.2f ₺  (%%10 indirimli %.2f ₺)%n", k.ucretHesapla(), k.ucretHesapla(10)));
         sb.append("Durum     : ").append(k.getDurum().getAciklama())
                 .append(k.getHatKodu() == null ? "" : "  ·  " + k.getHatKodu()).append("\n\nHareket Geçmişi\n");

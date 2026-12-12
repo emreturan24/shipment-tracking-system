@@ -2,12 +2,11 @@ package kargo.depo;
 
 import kargo.istisna.GecersizKargoException;
 import kargo.istisna.KargoException;
-import kargo.model.EkspresKargo;
 import kargo.model.Kargo;
 import kargo.model.KargoDurumu;
+import kargo.model.KargoFabrikasi;
+import kargo.model.KargoTuru;
 import kargo.model.Kisi;
-import kargo.model.KirilabilirKargo;
-import kargo.model.StandartKargo;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -85,6 +84,17 @@ public class DosyaYoneticisi {
         return kargolar;
     }
 
+    /** Rapor metnini, oluşturulma zamanıyla birlikte dosyaya yazar. */
+    public void raporYaz(Path hedef, String rapor) throws KargoException {
+        try (BufferedWriter yazici = Files.newBufferedWriter(hedef, StandardCharsets.UTF_8)) {
+            yazici.write("Oluşturulma: " + LocalDateTime.now().format(ZAMAN));
+            yazici.newLine();
+            yazici.write(rapor);
+        } catch (IOException e) {
+            throw new KargoException("Rapor yazılamadı: " + e.getMessage(), e);
+        }
+    }
+
     /** İşlem günlüğüne bir satır ekler; günlük hatası uygulamayı durdurmaz. */
     public void logla(String mesaj) {
         try {
@@ -118,20 +128,10 @@ public class DosyaYoneticisi {
         double agirlik = Double.parseDouble(p[8]);
         double desi = Double.parseDouble(p[9]);
 
-        Kargo kargo;
-        switch (p[0]) {
-            case "STANDART":
-                kargo = new StandartKargo(p[1], gonderici, alici, agirlik, desi);
-                break;
-            case "EKSPRES":
-                kargo = new EkspresKargo(p[1], gonderici, alici, agirlik, desi);
-                break;
-            case "KIRILABILIR":
-                kargo = new KirilabilirKargo(p[1], gonderici, alici, agirlik, desi, Double.parseDouble(p[12]));
-                break;
-            default:
-                throw new GecersizKargoException("Bilinmeyen kargo türü: " + p[0]);
-        }
+        KargoTuru tur = KargoTuru.bul(p[0]);
+        double ekDeger = tur.ekAlanVar() ? Double.parseDouble(p[12]) : 0;
+
+        Kargo kargo = KargoFabrikasi.olustur(p[1], tur, gonderici, alici, agirlik, desi, ekDeger);
         kargo.durumAyarla(KargoDurumu.valueOf(p[10]));
         kargo.setHatKodu(p[11].isEmpty() ? null : p[11]);
         if (!p[13].isEmpty()) {

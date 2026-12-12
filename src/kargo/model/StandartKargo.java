@@ -17,8 +17,8 @@ public class StandartKargo extends Kargo {
     }
 
     @Override
-    public String getTur() {
-        return "STANDART";
+    public KargoTuru getKargoTuru() {
+        return KargoTuru.STANDART;
     }
 
     @Override

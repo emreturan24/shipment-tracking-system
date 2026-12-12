@@ -4,6 +4,7 @@ import kargo.istisna.KargoException;
 import kargo.model.Bolge;
 import kargo.model.Kargo;
 import kargo.model.KargoDurumu;
+import kargo.model.KargoTuru;
 import kargo.model.Kisi;
 import kargo.servis.AyristirmaHatti;
 import kargo.servis.AyristirmaMerkezi;
@@ -12,6 +13,8 @@ import kargo.ui.AnaPencere;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
+import java.nio.file.InvalidPathException;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Scanner;
 
@@ -68,6 +71,7 @@ public class Main {
         System.out.println(" 8) Kargo iptal et");
         System.out.println(" 9) Rapor");
         System.out.println("10) Kaydet");
+        System.out.println("11) Raporu dosyaya aktar");
         System.out.println(" 0) Kaydet ve çık");
     }
 
@@ -96,6 +100,7 @@ public class Main {
                 MERKEZ.kaydet();
                 System.out.println("Kaydedildi.");
                 break;
+            case 11: raporuDisaAktar(); break;
             case 0:
                 MERKEZ.kaydet();
                 return false;
@@ -106,22 +111,27 @@ public class Main {
     }
 
     private static void kargoKabulEt() throws KargoException {
-        System.out.println("Tür: 1) Standart  2) Ekspres  3) Kırılabilir");
-        int tur = tamSayiOku("Tür seçimi: ");
-        String[] turler = {"STANDART", "EKSPRES", "KIRILABILIR"};
-        if (tur < 1 || tur > 3) {
-            throw new KargoException("Geçersiz tür seçimi.");
-        }
+        System.out.println("Kargo türü:");
+        KargoTuru tur = KargoTuru.values()[enumSec(KargoTuru.values())];
         System.out.println("-- Gönderici --");
         Kisi gonderici = kisiOku();
         System.out.println("-- Alıcı --");
         Kisi alici = kisiOku();
         double agirlik = ondalikOku("Ağırlık (kg): ");
         double desi = ondalikOku("Desi (bilinmiyorsa 0): ");
-        double beyan = tur == 3 ? ondalikOku("Beyan değeri (TL): ") : 0;
+        double ekDeger = tur.ekAlanVar() ? ondalikOku(tur.getEkAlanEtiketi() + ": ") : 0;
 
-        Kargo k = MERKEZ.kargoKabul(turler[tur - 1], gonderici, alici, agirlik, desi, beyan);
+        Kargo k = MERKEZ.kargoKabul(tur, gonderici, alici, agirlik, desi, ekDeger);
         System.out.printf("Kabul edildi. Takip no: %s, Ücret: %.2f TL%n", k.getTakipNo(), k.ucretHesapla());
+    }
+
+    private static void raporuDisaAktar() throws KargoException {
+        try {
+            MERKEZ.raporuDisaAktar(Paths.get(metinOku("Dosya adı (örn. rapor.txt): ")));
+            System.out.println("Rapor kaydedildi.");
+        } catch (InvalidPathException e) {
+            throw new KargoException("Geçersiz dosya adı: " + e.getInput(), e);
+        }
     }
 
     private static Kisi kisiOku() throws KargoException {
@@ -157,6 +167,9 @@ public class Main {
         System.out.println("Gönderici: " + k.getGonderici());
         System.out.println("Alıcı    : " + k.getAlici());
         System.out.printf("Ücret: %.2f TL  (%%10 indirimli: %.2f TL)%n", k.ucretHesapla(), k.ucretHesapla(10));
+        if (k.getKargoTuru().ekAlanVar()) {
+            System.out.println(k.getKargoTuru().getEkAlanEtiketi() + ": " + k.ekBilgi());
+        }
         System.out.println("Hareketler:");
         for (String h : k.getHareketGecmisi()) {
             System.out.println("  " + h);

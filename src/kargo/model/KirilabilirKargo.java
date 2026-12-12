@@ -35,8 +35,8 @@ public class KirilabilirKargo extends Kargo {
     }
 
     @Override
-    public String getTur() {
-        return "KIRILABILIR";
+    public KargoTuru getKargoTuru() {
+        return KargoTuru.KIRILABILIR;
     }
 
     @Override
